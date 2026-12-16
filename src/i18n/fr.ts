@@ -366,7 +366,7 @@ export const fr: Dictionary = {
   contact: {
     metaTitle: 'Contact et rendez-vous | The Happy Floor',
     metaDescription:
-      'Prenez rendez-vous chez The Happy Floor by Kim Christiaens à Heers, région de Saint-Trond. Envoyez un e-mail ou un message, ou passez au cabinet.',
+      'Prenez rendez-vous chez The Happy Floor by Kim Christiaens, avec des cabinets à Heers et à Saint-Trond. Envoyez un e-mail ou un message.',
     eyebrow: 'Contact',
     title: 'Vous n’avez pas à trouver toutes les réponses par vous-même',
     intro:
@@ -374,6 +374,10 @@ export const fr: Dictionary = {
     detailsTitle: 'Coordonnées',
     messageCta: 'Envoyer un message',
     mapTitle: 'Planifier l’itinéraire',
+    locationsTitle: 'Nos lieux de consultation',
+    mainLocation: 'cabinet principal',
+    locationRoute: 'Itinéraire',
+    mapLabel: 'Carte des cabinets à Heers et à Saint-Trond',
     formNote: 'Je préfère un contact écrit ; merci de ne pas laisser de message vocal.',
     formTitle: 'Envoyer un message',
     form: {

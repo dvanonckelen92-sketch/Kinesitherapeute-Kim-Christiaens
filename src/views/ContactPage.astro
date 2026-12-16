@@ -7,6 +7,7 @@ import type { Locale } from '../consts';
 import { SITE } from '../consts';
 import InstagramIcon from '../components/InstagramIcon.astro';
 import Photo from '../components/Photo.astro';
+import 'leaflet/dist/leaflet.css';
 
 interface Props {
   locale: Locale;
@@ -16,10 +17,16 @@ const { locale } = Astro.props;
 const t = getDictionary(locale);
 const c = t.contact;
 
-const { lat, lon } = SITE.coords;
-const bbox = `${lon - 0.008},${lat - 0.005},${lon + 0.008},${lat + 0.005}`;
-const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
-const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+const routeTo = (lat: number, lon: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+const directionsHref = routeTo(SITE.coords.lat, SITE.coords.lon);
+const locations = SITE.locations.map((loc) => ({
+  ...loc,
+  name: loc.city[locale],
+  route: routeTo(loc.lat, loc.lon),
+}));
+const mapData = JSON.stringify(
+  locations.map(({ id, main, name, street, lat, lon }) => ({ id, main, name, street, lat, lon })),
+);
 const breadcrumb = [{ label: t.nav.contact, href: route('contact', locale) }];
 ---
 
@@ -47,6 +54,38 @@ const breadcrumb = [{ label: t.nav.contact, href: route('contact', locale) }];
             <span>Instagram {SITE.instagram}</span>
           </a>
         </address>
+
+        <div class="locations">
+          <h3 class="locations-title">
+            <svg class="pin-icon" viewBox="0 0 24 32" width="18" height="24" aria-hidden="true">
+              <path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 32 12 32s12-11.2 12-20.1C24 5.3 18.6 0 12 0Z" fill="currentColor" />
+              <circle cx="12" cy="12" r="4.5" fill="#fff" />
+            </svg>
+            {c.locationsTitle}
+          </h3>
+          <ul class="location-list">
+            {
+              locations.map((loc) => (
+                <li class="location-tile">
+                  <strong>
+                    {loc.name}
+                    {loc.main && ` (${c.mainLocation})`}
+                  </strong>
+                  <span>
+                    {loc.street}
+                    <br />
+                    {loc.postalCode} {loc.locality}
+                  </span>
+                  <a class="location-route" href={loc.route} rel="noopener">
+                    {c.locationRoute}
+                    <span class="visually-hidden"> {loc.name}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
         <div class="contact-actions">
           <a class="btn btn-primary" href={`mailto:${SITE.email}`}>{t.cta.email}</a>
           <a class="btn btn-primary" href={SITE.whatsappHref} target="_blank" rel="noopener noreferrer">{c.messageCta}</a>
@@ -56,12 +95,7 @@ const breadcrumb = [{ label: t.nav.contact, href: route('contact', locale) }];
       </div>
 
       <div class="map-wrap">
-        <iframe
-          title={c.mapTitle}
-          src={mapSrc}
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-        ></iframe>
+        <div class="practice-map" role="region" aria-label={c.mapLabel} data-locations={mapData}></div>
       </div>
     </div>
   </section>
@@ -82,6 +116,78 @@ const breadcrumb = [{ label: t.nav.contact, href: route('contact', locale) }];
     </div>
   </section>
 </Layout>
+
+<script>
+  // Leaflet pas laden als de kaart in beeld komt: geen extra JavaScript of kaarttegels bij het openen van de pagina.
+  const el = document.querySelector<HTMLElement>('.practice-map');
+
+  const pin = (color: string) =>
+    `<svg viewBox="0 0 24 32" width="34" height="45" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 32 12 32s12-11.2 12-20.1C24 5.3 18.6 0 12 0Z" fill="${color}" stroke="#fff" stroke-width="1.2"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>`;
+
+  async function initMap(node: HTMLElement) {
+    const { default: L } = await import('leaflet');
+    type Loc = { id: string; main: boolean; name: string; street: string; lat: number; lon: number };
+    const locations: Loc[] = JSON.parse(node.dataset.locations ?? '[]');
+    const styles = getComputedStyle(document.documentElement);
+    const green = styles.getPropertyValue('--color-gold-strong').trim() || '#5b6a47';
+    const terracotta = styles.getPropertyValue('--color-primary').trim() || '#b95734';
+
+    const map = L.map(node, { scrollWheelZoom: false, zoomSnap: 0.25 });
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+
+    // Op een smalle kaart (gsm) komt het label van de meest oostelijke pin links, anders past het niet.
+    const narrow = node.clientWidth < 560;
+    const eastId = locations.reduce((a, b) => (b.lon > a.lon ? b : a), locations[0])?.id;
+
+    const points = locations.map((loc) => {
+      const left = narrow && loc.id === eastId;
+      const icon = L.divIcon({
+        className: 'map-pin',
+        html: pin(loc.main ? green : terracotta),
+        iconSize: [34, 45],
+        iconAnchor: [17, 45],
+        tooltipAnchor: left ? [-16, -28] : [16, -28],
+      });
+      L.marker([loc.lat, loc.lon], { icon, title: loc.name, alt: loc.name })
+        .addTo(map)
+        .bindTooltip(`<strong>${loc.name}</strong><br>${loc.street}`, {
+          permanent: true,
+          direction: left ? 'left' : 'right',
+          className: 'map-label',
+        });
+      return L.latLng(loc.lat, loc.lon);
+    });
+
+    // Ruimte laten voor de labels naast de pins zodat ze niet buiten de kaart vallen.
+    map.fitBounds(
+      L.latLngBounds(points),
+      narrow
+        ? { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] }
+        : { paddingTopLeft: [60, 70], paddingBottomRight: [190, 40] },
+    );
+  }
+
+  if (el) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            io.disconnect();
+            initMap(el);
+          }
+        },
+        { rootMargin: '200px' },
+      );
+      io.observe(el);
+    } else {
+      initMap(el);
+    }
+  }
+</script>
 
 <style>
   .contact-grid {
@@ -144,11 +250,82 @@ const breadcrumb = [{ label: t.nav.contact, href: route('contact', locale) }];
     min-height: 20rem;
   }
 
-  .map-wrap iframe {
-    width: 100%;
-    height: 100%;
-    min-height: 20rem;
+  .map-wrap {
+    display: flex;
+    background: var(--color-bg-alt);
+  }
+
+  .practice-map {
+    flex: 1;
+    min-height: 24rem;
+    z-index: 0;
+  }
+
+  .practice-map :global(.map-pin) {
+    background: none;
     border: 0;
+  }
+
+  .practice-map :global(.map-label) {
+    padding: 0.45rem 0.8rem;
+    border: 1.5px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  .practice-map :global(.leaflet-tooltip-right.map-label::before) {
+    border-right-color: var(--color-primary);
+  }
+
+  .practice-map :global(.leaflet-tooltip-left.map-label::before) {
+    border-left-color: var(--color-primary);
+  }
+
+  .locations {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .locations-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
+    font-size: 1.05rem;
+  }
+
+  .pin-icon {
+    color: var(--color-primary);
+    flex-shrink: 0;
+  }
+
+  .location-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .location-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0.9rem 1.1rem;
+    border-radius: var(--radius-md);
+    background: var(--color-primary-soft);
+  }
+
+  .location-route {
+    align-self: flex-start;
+    font-size: 0.95rem;
   }
 
   .practice-note {

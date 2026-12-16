@@ -223,6 +223,10 @@ export interface Dictionary {
     detailsTitle: string;
     messageCta: string;
     mapTitle: string;
+    locationsTitle: string;
+    mainLocation: string;
+    locationRoute: string;
+    mapLabel: string;
     formNote: string;
     formTitle: string;
     form: {

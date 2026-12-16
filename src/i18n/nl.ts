@@ -360,7 +360,7 @@ export const nl: Dictionary = {
   contact: {
     metaTitle: 'Contact | The Happy Floor',
     metaDescription:
-      'Maak een afspraak bij The Happy Floor by Kim Christiaens in Heers, regio Sint-Truiden. Stuur een e-mail of bericht, of kom langs.',
+      'Maak een afspraak bij The Happy Floor by Kim Christiaens, met praktijken in Heers en Sint-Truiden. Stuur een e-mail of een bericht.',
     eyebrow: 'Contact',
     title: 'Je hoeft niet eerst alles zelf uit te zoeken',
     intro:
@@ -368,6 +368,10 @@ export const nl: Dictionary = {
     detailsTitle: 'Gegevens',
     messageCta: 'Stuur een bericht',
     mapTitle: 'Route naar de praktijk',
+    locationsTitle: 'Onze praktijklocaties',
+    mainLocation: 'hoofdpraktijk',
+    locationRoute: 'Route plannen',
+    mapLabel: 'Kaart met de praktijklocaties in Heers en Sint-Truiden',
     formNote: 'Voorkeur voor geschreven contact, gelieve geen voicemail achter te laten.',
     formTitle: 'Stuur een bericht',
     form: {

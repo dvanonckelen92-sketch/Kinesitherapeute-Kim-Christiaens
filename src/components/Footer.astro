@@ -55,7 +55,13 @@ const year = new Date().getFullYear();
     <div class="footer-col">
       <h2>{t.footer.contactTitle}</h2>
       <ul class="footer-contact">
-        <li>{SITE.address.full}</li>
+        {
+          SITE.locations.map((loc) => (
+            <li>
+              {loc.street}, {loc.postalCode} {loc.city[locale]}
+            </li>
+          ))
+        }
         <li><a href={SITE.phoneHref}>{SITE.phone}</a></li>
         <li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
         <li><a href={contactHref}>{t.cta.contact} →</a></li>
