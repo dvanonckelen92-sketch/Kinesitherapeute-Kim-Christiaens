@@ -77,6 +77,31 @@ const jsonLd: Record<string, unknown> = {
   },
   hasMap: `https://www.google.com/maps/search/?api=1&query=${SITE.coords.lat},${SITE.coords.lon}`,
   areaServed: t.areaServed.map((name) => ({ '@type': 'Place', name })),
+  // Extra praktijklocaties als eigen MedicalClinic met adres en coördinaten (lokale vindbaarheid per gemeente).
+  department: SITE.locations
+    .filter((loc) => !loc.main)
+    .map((loc) => ({
+      '@type': 'MedicalClinic',
+      '@id': `${siteRoot}#praktijk-${loc.id}`,
+      name: `${SITE.brandFull} ${loc.city[locale]}`,
+      medicalSpecialty: 'https://schema.org/Physiotherapy',
+      url: new URL(routeHref('contact', locale), Astro.site).toString(),
+      image: ogImageURL.toString(),
+      telephone: SITE.phone,
+      email: SITE.email,
+      priceRange: SITE.priceRange,
+      parentOrganization: { '@id': `${siteRoot}#organization` },
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: loc.street,
+        addressLocality: loc.locality,
+        postalCode: loc.postalCode,
+        addressRegion: 'Limburg',
+        addressCountry: 'BE',
+      },
+      geo: { '@type': 'GeoCoordinates', latitude: loc.lat, longitude: loc.lon },
+      hasMap: `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lon}`,
+    })),
 };
 
 // Sitenaam voor Google (naam in de zoekresultaten). Hoort enkel op de homepage van het domein.

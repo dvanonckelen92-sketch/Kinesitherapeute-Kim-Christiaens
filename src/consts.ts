@@ -29,6 +29,34 @@ export const SITE = {
     lon: 5.2554878,
   },
   /**
+   * Praktijklocaties. De eerste is de hoofdpraktijk (zelfde gegevens als address/coords hierboven).
+   * Gebruikt op de contactpagina (kaart + tegels), in de footer en in schema.org.
+   * `city` per taal: Sint-Truiden heet in het Frans Saint-Trond.
+   */
+  locations: [
+    {
+      id: 'heers',
+      main: true,
+      city: { nl: 'Heers', fr: 'Heers' },
+      street: 'Bovelingenstraat 387',
+      postalCode: '3870',
+      locality: 'Heers',
+      lat: 50.7260243,
+      lon: 5.2554878,
+    },
+    {
+      id: 'sint-truiden',
+      main: false,
+      city: { nl: 'Sint-Truiden', fr: 'Saint-Trond' },
+      street: 'Sint-Agneshof 10',
+      postalCode: '3800',
+      locality: 'Sint-Truiden',
+      // Sint-Agneshof in het Begijnhof (OpenStreetMap, straatniveau)
+      lat: 50.8202761,
+      lon: 5.1934209,
+    },
+  ],
+  /**
    * Required for the legal-notice page under Belgian law (WER Boek XII, art. XII.6-XII.7)
    * for any professional/commercial website, and for the RIZIV/INAMI disclosure required
    * of a regulated healthcare profession. Fill in with the real registered values before
